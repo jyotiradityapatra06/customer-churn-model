@@ -1,0 +1,49 @@
+PASS  unique customer_id  (violations=0)
+PASS  unique transaction_id  (violations=0)
+PASS  unique activity_id  (violations=0)
+PASS  unique interaction_id  (violations=0)
+PASS  unique customer_id  (violations=0)
+PASS  foreign key subs  (violations=0)
+PASS  foreign key activity  (violations=0)
+PASS  foreign key support  (violations=0)
+PASS  foreign key events  (violations=0)
+PASS  foreign key ml  (violations=0)
+PASS  txn not before registration  (violations=0)
+PASS  txn not after extract date  (violations=0)
+PASS  activity not before registration  (violations=0)
+PASS  activity not after extract date  (violations=0)
+PASS  support not before registration  (violations=0)
+PASS  support not after extract date  (violations=0)
+PASS  expiry matches duration  (violations=0)
+PASS  no overlapping periods  (violations=0)
+PASS  churn_date = expiry+31  (violations=0)
+PASS  no transaction between expiry+grace and churn  (violations=0)
+PASS  no activity while churned  (violations=0)
+PASS  no support while churned  (violations=0)
+PASS  label churn_date consistent  (violations=0)
+PASS  songs>=unique  (violations=0)
+
+rows {'c': 15000, 's': 78768, 'a': 443315, 't': 9971, 'e': 4360, 'ml': 9489}
+churn at extract 0.263 | ever churned 0.286 | ml 90d rate 0.09
+{'Low engagement': 0.22, 'Price': 0.22, 'Switched to competitor': 0.16, 'Unknown': 0.12, 'Payment failure': 0.1, 'Content availability': 0.1, 'Unresolved support issues': 0.07}
+monthly churn events {Period('2025-03', 'M'): 18, Period('2025-04', 'M'): 65, Period('2025-05', 'M'): 112, Period('2025-06', 'M'): 119, Period('2025-07', 'M'): 185, Period('2025-08', 'M'): 221, Period('2025-09', 'M'): 233, Period('2025-10', 'M'): 252, Period('2025-11', 'M'): 263, Period('2025-12', 'M'): 311, Period('2026-01', 'M'): 347, Period('2026-02', 'M'): 346, Period('2026-03', 'M'): 482, Period('2026-04', 'M'): 444, Period('2026-05', 'M'): 435, Period('2026-06', 'M'): 527}
+
+by activity ratio {Interval(-1.0, 0.5, closed='right'): 0.112, Interval(0.5, 0.8, closed='right'): 0.091, Interval(0.8, 1.2, closed='right'): 0.087, Interval(1.2, 9.0, closed='right'): 0.079}
+
+by unresolved {0.0: 0.087, 1.0: 0.117, 2.0: 0.234}
+
+by auto_renew {0: 0.145, 1: 0.064}
+
+by tenure {Interval(0, 90, closed='right'): 0.106, Interval(90, 180, closed='right'): 0.088, Interval(180, 365, closed='right'): 0.083, Interval(365, 999, closed='right'): 0.07}
+
+by price {59: 0.116, 119: 0.114, 149: 0.12, 179: 0.118, 329: 0.064, 1189: 0.022}
+logistic AUC 0.699
+forest AUC 0.675
+
+FAILED CHECKS: 0
+2025-07 monthly churn 0.051
+2025-09 monthly churn 0.047
+2025-11 monthly churn 0.041
+2026-01 monthly churn 0.043
+2026-03 monthly churn 0.051
+2026-05 monthly churn 0.041
