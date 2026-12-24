@@ -1,0 +1,13 @@
+subscription_plan,auto_renew,matured_expiries,churned_expiries,renewal_churn_rate_pct,avg_plan_price_inr
+Individual Annual,False,115,40,34.78,1189.0
+Individual Quarterly,False,1215,231,19.01,329.0
+Individual Annual,True,236,39,16.53,1189.0
+Individual Monthly,False,9997,1276,12.76,119.0
+Duo Monthly,False,2382,298,12.51,149.0
+Student Monthly,False,2940,362,12.31,59.0
+Family Monthly,False,2890,334,11.56,179.0
+Individual Quarterly,True,2616,200,7.65,329.0
+Duo Monthly,True,5470,247,4.52,149.0
+Individual Monthly,True,21182,889,4.2,119.0
+Student Monthly,True,6354,241,3.79,59.0
+Family Monthly,True,5618,203,3.61,179.0

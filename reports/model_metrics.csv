@@ -1,0 +1,4 @@
+model,cv_roc_auc_mean,cv_roc_auc_std,test_roc_auc,test_pr_auc,test_precision,test_recall,test_f1,test_brier_score
+RandomForest,0.7304,0.0143,0.772,0.2354,0.1859,0.6959,0.2935,0.1839
+LogisticRegression,0.7227,0.0134,0.7585,0.2178,0.1746,0.7719,0.2848,0.2103
+HistGradientBoosting,0.7175,0.0147,0.7686,0.2333,0.1898,0.5906,0.2873,0.1632

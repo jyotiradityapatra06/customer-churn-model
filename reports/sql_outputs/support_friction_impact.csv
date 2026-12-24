@@ -1,0 +1,4 @@
+unresolved_ticket_bucket,customers_count,churned_customers,extract_churn_rate_pct,avg_csat_score,avg_resolution_hours
+0,12657,3398,26.85,3.89,19.56
+1,1977,453,22.91,2.75,19.78
+2+,366,93,25.41,2.61,20.39

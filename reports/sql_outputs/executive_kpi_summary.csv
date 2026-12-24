@@ -1,0 +1,2 @@
+total_customers,extract_churned_customers,extract_churn_rate_pct,ever_churned_customers,ever_churned_rate_pct,total_churn_events,winback_count,winback_rate_pct,total_cash_revenue_inr,paying_customers,overall_arpc_inr
+15000,3944,26.29,4289,28.59,4360,416,9.54,13005480.05,15000,867.03
