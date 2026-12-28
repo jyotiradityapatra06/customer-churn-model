@@ -3,10 +3,15 @@ Read raw ChurnIQ CSVs from data/raw/ (without modifying them), enforce schema ty
 and standardized null handling, and export cleaned tables to data/interim/.
 """
 from pathlib import Path
+import time
 import pandas as pd
 
-RAW_DIR = Path("data/raw")
-INTERIM_DIR = Path("data/interim")
+from src.utils.config import INTERIM_DATA_DIR, RAW_DATA_DIR
+from src.utils.logging_config import get_logger
+
+RAW_DIR: Path = RAW_DATA_DIR
+INTERIM_DIR: Path = INTERIM_DATA_DIR
+logger = get_logger(__name__)
 
 
 def clean_customers(df: pd.DataFrame) -> pd.DataFrame:
@@ -80,7 +85,9 @@ def clean_ml_snapshot_labels(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def run_cleaning() -> dict[str, int]:
+    start_time = time.perf_counter()
     INTERIM_DIR.mkdir(parents=True, exist_ok=True)
+    logger.info("Starting data cleaning pipeline: %s -> %s", RAW_DIR, INTERIM_DIR)
     pipeline = {
         "customers": clean_customers,
         "subscriptions": clean_subscriptions,
@@ -99,8 +106,10 @@ def run_cleaning() -> dict[str, int]:
         out_path = INTERIM_DIR / f"{name}.csv"
         df_clean.to_csv(out_path, index=False)
         row_counts[name] = len(df_clean)
-        print(f"[CLEANED] {name}: {len(df_clean):,} rows -> {out_path}")
+        logger.info("Cleaned %s: %s rows -> %s", name, f"{len(df_clean):,}", out_path)
 
+    elapsed = time.perf_counter() - start_time
+    logger.info("Data cleaning complete (%d tables in %.2fs)", len(row_counts), elapsed)
     return row_counts
 
 

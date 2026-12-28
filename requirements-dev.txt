@@ -1,0 +1,7 @@
+# ChurnIQ — Development & Testing Dependencies
+# Supported / verified Python version: Python 3.11.9
+
+-r requirements.txt
+
+pytest==9.2.0
+jupyter==1.1.1

@@ -37,3 +37,7 @@ models/*.joblib
 Thumbs.db
 .vscode/
 .idea/
+
+# Local log files
+*.log
+logs/

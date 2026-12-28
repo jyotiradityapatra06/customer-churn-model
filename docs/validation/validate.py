@@ -1,6 +1,12 @@
-"""Integrity checks and signal report. Run from the folder that contains ./data"""
+"""Integrity checks and signal report. Supports data/raw/ by default or a custom directory arg."""
+from pathlib import Path
+import sys
 import pandas as pd, numpy as np
-r=lambda n,**k: pd.read_csv(f"data/{n}.csv",**k)
+_ROOT = Path(__file__).resolve().parents[2]
+_DATA_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else (
+    _ROOT / "data" / "raw" if (_ROOT / "data" / "raw" / "customers.csv").exists() else Path("data")
+)
+r=lambda n,**k: pd.read_csv(_DATA_DIR / f"{n}.csv",**k)
 c=r("customers",parse_dates=["registration_date"]); s=r("subscriptions",parse_dates=["transaction_date","subscription_start_date","subscription_expiry_date","cancellation_date"])
 a=r("customer_activity",parse_dates=["activity_date","last_active_date"]); t=r("support_interactions",parse_dates=["interaction_date"])
 l=r("churn_labels",parse_dates=["observation_date","churn_date"]); e=r("churn_events",parse_dates=["expiry_date","churn_date","reactivation_date"]); m=r("ml_snapshot_labels",parse_dates=["snapshot_date"])

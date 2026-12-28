@@ -4,14 +4,22 @@ Reads from PostgreSQL 18, enforces a strict <= 2026-03-31 temporal cutoff on all
 behavioral, billing, and support tables, and outputs data/processed/ml_features_snapshot_2026_03_31.csv.
 """
 from pathlib import Path
+import time
 import numpy as np
 import pandas as pd
 from sqlalchemy import text
 from src.database.db_connection import get_engine
+from src.utils.config import (
+    FEATURES_SNAPSHOT_PATH,
+    FORBIDDEN_LEAKAGE_COLUMNS,
+    SNAPSHOT_DATE as CONFIG_SNAPSHOT_DATE,
+)
+from src.utils.logging_config import get_logger
 
-SNAPSHOT_DATE = pd.Timestamp("2026-03-31")
-OUTPUT_PATH = Path("data/processed/ml_features_snapshot_2026_03_31.csv")
-FORBIDDEN_COLUMNS = {"churn_reason", "churn_date", "cancellation_status", "cancellation_date"}
+SNAPSHOT_DATE = pd.Timestamp(CONFIG_SNAPSHOT_DATE)
+OUTPUT_PATH: Path = FEATURES_SNAPSHOT_PATH
+FORBIDDEN_COLUMNS = set(FORBIDDEN_LEAKAGE_COLUMNS)
+logger = get_logger(__name__)
 
 
 def _monthly_equiv_price(plan: str, price: float) -> float:
@@ -240,10 +248,18 @@ def build_feature_matrix() -> pd.DataFrame:
 
 
 def main() -> None:
+    start_time = time.perf_counter()
+    logger.info("Starting feature engineering pipeline (snapshot=%s)", SNAPSHOT_DATE.date())
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     df = build_feature_matrix()
     df.to_csv(OUTPUT_PATH, index=False)
-    print(f"[SAVED] {OUTPUT_PATH} | shape={df.shape} | churn_rate={df['churn_next_90d'].mean():.4f}")
+    logger.info(
+        "Saved %s | shape=%s | churn_rate=%.4f | elapsed=%.2fs",
+        OUTPUT_PATH,
+        df.shape,
+        df["churn_next_90d"].mean(),
+        time.perf_counter() - start_time,
+    )
 
 
 if __name__ == "__main__":

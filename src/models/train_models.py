@@ -4,6 +4,7 @@ data/processed/ml_features_snapshot_2026_03_31.csv, generate diagnostic figures,
 score 90-day revenue exposure in INR, and load predictions into PostgreSQL.
 """
 from pathlib import Path
+import time
 import joblib
 import matplotlib
 matplotlib.use("Agg")
@@ -33,24 +34,39 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sqlalchemy import text
 
 from src.database.db_connection import get_engine
+from src.utils.config import (
+    BEST_MODEL_PATH,
+    FEATURES_SNAPSHOT_PATH,
+    FIGURES_DIR as CONFIG_FIGURES_DIR,
+    MODEL_METRICS_PATH,
+    MONTHLY_TREND_PATH as CONFIG_MONTHLY_TREND_PATH,
+    POWERBI_ML_VIEW_SQL_PATH,
+    PREDICTIONS_SNAPSHOT_PATH,
+    RANDOM_SEED,
+    RISK_TIER_HIGH_THRESHOLD,
+    RISK_TIER_MEDIUM_THRESHOLD,
+    SYNTHETIC_DATA_FOOTNOTE,
+)
+from src.utils.logging_config import get_logger
 
-FEATURES_PATH = Path("data/processed/ml_features_snapshot_2026_03_31.csv")
-METRICS_PATH = Path("reports/model_metrics.csv")
-MODEL_PATH = Path("models/churniq_best_model.joblib")
-PREDICTIONS_PATH = Path("reports/sql_outputs/ml_churn_predictions_snapshot.csv")
-MONTHLY_TREND_PATH = Path("reports/sql_outputs/monthly_churn_trend.csv")
-FIGURES_DIR = Path("reports/figures")
-ML_VIEW_SQL_PATH = Path("sql/04_powerbi_ml_view.sql")
+FEATURES_PATH: Path = FEATURES_SNAPSHOT_PATH
+METRICS_PATH: Path = MODEL_METRICS_PATH
+MODEL_PATH: Path = BEST_MODEL_PATH
+PREDICTIONS_PATH: Path = PREDICTIONS_SNAPSHOT_PATH
+MONTHLY_TREND_PATH: Path = CONFIG_MONTHLY_TREND_PATH
+FIGURES_DIR: Path = CONFIG_FIGURES_DIR
+ML_VIEW_SQL_PATH: Path = POWERBI_ML_VIEW_SQL_PATH
 
-RANDOM_STATE = 42
-FOOTNOTE = "Note: All data is synthetic (ChurnIQ simulation, currency: INR)."
+RANDOM_STATE = RANDOM_SEED
+FOOTNOTE = SYNTHETIC_DATA_FOOTNOTE
 DROP_COLS = ["customer_id", "churn_next_90d", "snapshot_date", "horizon_end_date"]
+logger = get_logger(__name__)
 
 
 def assign_risk_tier(prob: float) -> str:
-    if prob >= 0.60:
+    if prob >= RISK_TIER_HIGH_THRESHOLD:
         return "High"
-    if prob >= 0.35:
+    if prob >= RISK_TIER_MEDIUM_THRESHOLD:
         return "Medium"
     return "Low"
 
@@ -196,11 +212,14 @@ def plot_monthly_churn_vs_winbacks() -> None:
 
 
 def main() -> None:
+    start_time = time.perf_counter()
+    logger.info("Starting model training and scoring pipeline")
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
     PREDICTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(FEATURES_PATH)
+    logger.info("Loaded feature matrix from %s (shape=%s)", FEATURES_PATH, df.shape)
     feature_cols = [c for c in df.columns if c not in DROP_COLS]
     X = df[feature_cols]
     y = df["churn_next_90d"].astype(int)
@@ -256,21 +275,21 @@ def main() -> None:
         ascending=False,
     )
     metrics_df.to_csv(METRICS_PATH, index=False)
-    print(f"[SAVED] {METRICS_PATH}")
+    logger.info("Saved model metrics to %s", METRICS_PATH)
     print("\n=== Model Comparison ===")
     print(metrics_df.to_string(index=False))
 
     best_name = str(metrics_df.iloc[0]["model"])
     best_pipe = pipelines[best_name]
     joblib.dump(best_pipe, MODEL_PATH)
-    print(f"\n[SAVED] Winning model ({best_name}) -> {MODEL_PATH}")
+    logger.info("Saved winning model (%s) to %s", best_name, MODEL_PATH)
 
     # Diagnostic figures
     plot_roc_pr_curves(curves, y_test)
     plot_confusion_matrix(best_name, y_test, curves[best_name]["y_pred"])
     plot_feature_importance(best_name, best_pipe, X_test, y_test)
     plot_monthly_churn_vs_winbacks()
-    print(f"[SAVED] Diagnostic figures -> {FIGURES_DIR}")
+    logger.info("Saved diagnostic figures to %s", FIGURES_DIR)
 
     # Out-of-sample / held-out full-snapshot scoring
     train_oof_prob = cross_val_predict(
@@ -300,7 +319,7 @@ def main() -> None:
         }
     )
     preds_df.to_csv(PREDICTIONS_PATH, index=False)
-    print(f"[SAVED] {PREDICTIONS_PATH} ({len(preds_df):,} rows)")
+    logger.info("Saved predictions to %s (%s rows)", PREDICTIONS_PATH, f"{len(preds_df):,}")
 
     # Print 90-day revenue exposure by risk tier
     tier_summary = (
@@ -325,12 +344,14 @@ def main() -> None:
         method="multi",
         chunksize=5000,
     )
-    print("[LOADED] PostgreSQL table ml_churn_predictions")
+    logger.info("Loaded PostgreSQL table ml_churn_predictions (%s rows)", f"{len(preds_df):,}")
 
     if ML_VIEW_SQL_PATH.exists():
         with engine.begin() as conn:
             conn.execute(text(ML_VIEW_SQL_PATH.read_text(encoding="utf-8")))
-        print(f"[VIEW] Applied {ML_VIEW_SQL_PATH}")
+        logger.info("Applied Power BI ML view from %s", ML_VIEW_SQL_PATH)
+
+    logger.info("Model training and scoring pipeline complete in %.2fs", time.perf_counter() - start_time)
 
 
 if __name__ == "__main__":
